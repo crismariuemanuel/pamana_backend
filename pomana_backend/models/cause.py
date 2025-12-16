@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Float
 
-from .database import Base
+from ..core.database import Base
 
 
 class Cause(Base):

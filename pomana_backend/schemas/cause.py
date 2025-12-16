@@ -16,7 +16,6 @@ class CauseBase(BaseModel):
         alias="longDescription",
         serialization_alias="longDescription",
     )
-    # Store either a public URL or a data URL (base64) for the image
     image_url: str = Field(
         ...,
         alias="imageUrl",

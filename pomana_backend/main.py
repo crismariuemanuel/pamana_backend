@@ -1,52 +1,48 @@
-from fastapi import Depends, FastAPI, HTTPException
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
 
-from . import crud, models, schemas
-from .database import Base, engine, get_db
+from .api.routes.auth import router as auth_router
+from .api.routes.home import router as home_router
+from .api.routes.causes import router as causes_router
+from .core.database import Base, engine
 
-# Create tables on startup (simple approach; migrations recommended later)
-Base.metadata.create_all(bind=engine)
+# Load environment variables from .env file
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
 
-app = FastAPI(title="Pomana Backend", version="0.1.0")
+# Get configuration from environment variables
+app_title = os.getenv("APP_TITLE", "Pomana Backend")
+app_version = os.getenv("APP_VERSION", "0.1.0")
+cors_origins_env = os.getenv("CORS_ORIGINS", "*")
+if cors_origins_env == "*":
+    cors_origins = ["*"]
+else:
+    cors_origins = [origin.strip() for origin in cors_origins_env.split(",")]
 
-# Allow local dev frontends; tighten this in production
+app = FastAPI(title=app_title, version=app_version)
+
+# Configure CORS from environment variables
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-
-@app.get("/causes", response_model=list[schemas.CauseResponse])
-def get_causes(db: Session = Depends(get_db)):
-    return crud.list_causes(db)
-
-
-@app.get("/causes/{cause_id}", response_model=schemas.CauseResponse)
-def get_cause(cause_id: int, db: Session = Depends(get_db)):
-    cause = crud.get_cause_by_id(db, cause_id)
-    if not cause:
-        raise HTTPException(status_code=404, detail="Cause not found")
-    return cause
+app.include_router(auth_router)
+app.include_router(home_router)
+app.include_router(causes_router)
 
 
-@app.post("/causes", response_model=schemas.CauseResponse, status_code=201)
-def add_cause(payload: schemas.CauseCreate, db: Session = Depends(get_db)):
-    if payload.target <= 0:
-        raise HTTPException(status_code=400, detail="Target must be greater than 0")
-    return crud.create_cause(db, payload)
-
-
-@app.delete("/causes/{cause_id}", status_code=204)
-def delete_cause(cause_id: int, db: Session = Depends(get_db)):
-    """Delete a cause by ID. Useful for cleaning up test data."""
-    cause = crud.get_cause_by_id(db, cause_id)
-    if not cause:
-        raise HTTPException(status_code=404, detail="Cause not found")
-    db.delete(cause)
-    db.commit()
-    return None
-
+@app.on_event("startup")
+async def startup_event():
+    """Create database tables on startup."""
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as e:
+        print("   Server will continue, but database operations may fail")
