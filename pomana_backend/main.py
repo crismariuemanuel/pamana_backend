@@ -5,9 +5,11 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.routes.admin import router as admin_router
 from .api.routes.auth import router as auth_router
 from .api.routes.home import router as home_router
 from .api.routes.causes import router as causes_router
+from .api.routes.me import router as me_router
 from .core.database import Base, engine
 
 # Load environment variables from .env file
@@ -37,6 +39,8 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(home_router)
 app.include_router(causes_router)
+app.include_router(admin_router)
+app.include_router(me_router)
 
 
 @app.on_event("startup")

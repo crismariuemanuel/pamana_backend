@@ -1,0 +1,23 @@
+from enum import Enum
+
+
+class CauseStatus(str, Enum):
+    """Status enum for causes."""
+    PENDING_REVIEW = "PENDING_REVIEW"
+    REJECTED = "REJECTED"
+    IN_PROGRESS = "IN_PROGRESS"
+    PENDING_ALLOCATION = "PENDING_ALLOCATION"
+    PENDING_DISTRIBUTION = "PENDING_DISTRIBUTION"
+    COMPLETED = "COMPLETED"
+
+
+class CauseTimelineEventType(str, Enum):
+    """Event type enum for cause timeline events."""
+    CREATED = "CREATED"
+    SUBMITTED_FOR_REVIEW = "SUBMITTED_FOR_REVIEW"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    STATUS_CHANGED = "STATUS_CHANGED"
+    FUNDS_ALLOCATED = "FUNDS_ALLOCATED"
+    FUNDS_DISTRIBUTED = "FUNDS_DISTRIBUTED"
+
