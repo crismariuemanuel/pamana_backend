@@ -5,6 +5,7 @@ from ....api.deps import get_current_admin
 from ....core.database import get_db
 from ....models.user import User
 from ....models.cause import Cause
+from ....models.cause_timeline import CauseTimelineEvent
 from ....schemas.cause import CauseResponse, CauseAdminUpdate, CauseRejectRequest, CauseTimelineEventCreate, CauseTimelineEventResponse
 from ....services.cause_service import (
     add_timeline_event,
@@ -148,4 +149,26 @@ def add_timeline_event_endpoint(
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.delete("/causes/{cause_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_cause_admin_endpoint(
+    cause_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    """Delete a cause by ID. Admin only.
+    First deletes all associated timeline events, then deletes the cause."""
+    cause = get_cause_by_id(db, cause_id)
+    if not cause:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cause not found")
+    
+    # Delete all timeline events associated with this cause first
+    # This is necessary because cause_id has a NOT NULL constraint
+    db.query(CauseTimelineEvent).filter(CauseTimelineEvent.cause_id == cause_id).delete()
+    
+    # Now delete the cause
+    db.delete(cause)
+    db.commit()
+    return None
 
